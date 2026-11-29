@@ -1,0 +1,2698 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  
+  <!-- iOS Web App / Add to Home Screen Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GymFlow" />
+  <meta name="theme-color" content="#000000" id="meta-theme-color" />
+
+  <title>GymFlow — מעקב אימונים לחדר כושר</title>
+
+  <!-- Google Fonts: Heebo for crisp Hebrew iOS-like typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js CDN for interactive progress graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Heebo', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'sans-serif'],
+          },
+          colors: {
+            iosBlue: '#0A84FF',
+            iosGreen: '#30D158',
+            iosOrange: '#FF9F0A',
+            iosRed: '#FF453A',
+            iosPurple: '#BF5AF2',
+            iosCardDark: '#1C1C1E',
+            iosElevatedDark: '#2C2C2E',
+            iosBgLight: '#F2F2F7',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* =========================================
+       iOS Native Feel & Theme CSS Variables
+       ========================================= */
+    :root {
+      --bg-app: #F2F2F7;
+      --bg-card: #FFFFFF;
+      --bg-elevated: #E5E5EA;
+      --bg-input: #EFEFF4;
+      --text-primary: #000000;
+      --text-secondary: #6E6E73;
+      --border-subtle: rgba(60, 60, 67, 0.12);
+      --glass-bg: rgba(249, 249, 251, 0.85);
+      --accent: #007AFF;
+      --success: #34C759;
+      --success-soft: rgba(52, 199, 89, 0.14);
+      --danger: #FF3B30;
+    }
+
+    html.dark {
+      --bg-app: #000000;
+      --bg-card: #1C1C1E;
+      --bg-elevated: #2C2C2E;
+      --bg-input: #2C2C2E;
+      --text-primary: #FFFFFF;
+      --text-secondary: #8E8E93;
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --glass-bg: rgba(28, 28, 30, 0.85);
+      --accent: #0A84FF;
+      --success: #30D158;
+      --success-soft: rgba(48, 209, 88, 0.16);
+      --danger: #FF453A;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Heebo', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #111113;
+      color: var(--text-primary);
+      margin: 0;
+      padding: 0;
+      overscroll-behavior-y: none;
+    }
+
+    /* Mobile-first shell: Full screen on mobile, iPhone frame on desktop */
+    .app-shell {
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      min-height: 100dvh;
+      width: 100%;
+      margin: 0 auto;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    @media (min-width: 500px) {
+      body {
+        padding: 16px 0;
+        background: radial-gradient(circle at top, #1f2937 0%, #09090b 100%);
+      }
+      .app-shell {
+        max-width: 430px;
+        min-height: calc(100dvh - 32px);
+        max-height: 932px;
+        border-radius: 40px;
+        overflow: hidden;
+        box-shadow: 0 25px 70px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.12);
+      }
+    }
+
+    .ios-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+    }
+
+    .ios-input {
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid transparent;
+      border-radius: 12px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .ios-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .ios-glass {
+      background-color: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    /* Safe Area Insets for iPhone Notch & Home Indicator */
+    .safe-top {
+      padding-top: max(12px, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+
+    /* Hide scrollbars cleanly */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Hide number input arrows */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Animations */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.9); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .animate-slide-up {
+      animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease forwards;
+    }
+    .animate-pop-in {
+      animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .set-row-done {
+      background-color: var(--success-soft);
+    }
+
+    /* Custom iOS Switch */
+    .ios-switch {
+      position: relative;
+      width: 50px;
+      height: 30px;
+      border-radius: 999px;
+      background-color: #39393D;
+      transition: background-color 0.2s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    html:not(.dark) .ios-switch {
+      background-color: #E9E9EA;
+    }
+    .ios-switch.active {
+      background-color: var(--success);
+    }
+    .ios-switch::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .ios-switch.active::after {
+      transform: translateX(20px);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Main App Shell -->
+  <div id="app" class="app-shell">
+    <!-- Top Header (Dynamic) -->
+    <header id="app-header" class="ios-glass sticky top-0 z-30 border-b border-[var(--border-subtle)] safe-top px-4 pb-3">
+      <!-- Rendered via JS -->
+    </header>
+
+    <!-- Main Scrollable Viewport -->
+    <main id="app-main" class="flex-1 overflow-y-auto no-scrollbar px-4 pt-4 pb-32">
+      <!-- Rendered via JS -->
+    </main>
+
+    <!-- Floating Rest Timer Banner (Shown above Tab Bar when active) -->
+    <div id="rest-timer-float" class="hidden fixed sm:absolute left-3 right-3 bottom-[84px] z-40 animate-slide-up">
+      <!-- Rendered via JS -->
+    </div>
+
+    <!-- Bottom Tab Bar (Fixed iOS Style) -->
+    <nav id="bottom-nav" class="ios-glass fixed sm:sticky bottom-0 left-0 right-0 z-30 border-t border-[var(--border-subtle)] safe-bottom pt-2 px-2">
+      <div class="grid grid-cols-4 gap-1 max-w-[430px] mx-auto">
+        <button data-tab="workout" onclick="switchTab('workout')" class="tab-btn flex flex-col items-center justify-center py-1 rounded-xl transition-colors">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5h-2a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h2m0-11v11m0-11h1.5a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6.5m11-11h2a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-2m0-11v11m0-11H16a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h1.5M9 12h6"/>
+          </svg>
+          <span class="text-[11px] font-medium">אימון</span>
+        </button>
+
+        <button data-tab="templates" onclick="switchTab('templates')" class="tab-btn flex flex-col items-center justify-center py-1 rounded-xl transition-colors">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+          </svg>
+          <span class="text-[11px] font-medium">תוכניות</span>
+        </button>
+
+        <button data-tab="history" onclick="switchTab('history')" class="tab-btn flex flex-col items-center justify-center py-1 rounded-xl transition-colors">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span class="text-[11px] font-medium">היסטוריה</span>
+        </button>
+
+        <button data-tab="progress" onclick="switchTab('progress')" class="tab-btn flex flex-col items-center justify-center py-1 rounded-xl transition-colors">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+          </svg>
+          <span class="text-[11px] font-medium">התקדמות</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Dynamic Modal / Sheet Container -->
+    <div id="modal-root" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
+      <!-- Rendered via JS -->
+    </div>
+
+    <!-- Confirmation Dialog Container -->
+    <div id="confirm-root" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-5 bg-black/65 backdrop-blur-sm animate-fade-in">
+      <!-- Rendered via JS -->
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-root" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-[70] transition-all duration-300 opacity-0 -translate-y-3">
+      <div id="toast-content" class="px-4 py-2.5 rounded-full bg-[#2C2C2E] text-white text-sm font-medium shadow-xl border border-white/10 flex items-center gap-2 whitespace-nowrap">
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden file input for JSON Backup Import -->
+  <input type="file" id="import-file-input" accept=".json,application/json" class="hidden" />
+
+  <script>
+    /* =========================================================================
+       GymFlow iOS — Complete Single-File Workout Tracker Application
+       ========================================================================= */
+
+    const STORAGE_KEY = 'gymFlow_iOS_data_v1';
+
+    // Muscle Groups in Hebrew
+    const MUSCLE_GROUPS = ['הכל', 'חזה', 'גב', 'רגליים', 'כתפיים', 'יד קדמית', 'יד אחורית', 'בטן'];
+
+    // Default Built-in Exercise Library (Hebrew)
+    const DEFAULT_EXERCISES = [
+      // חזה
+      { id: 'ex_bench', name: 'לחיצת חזה במוט', muscleGroup: 'חזה' },
+      { id: 'ex_incline_db', name: 'לחיצת חזה בשיפוע חיובי (משקולות)', muscleGroup: 'חזה' },
+      { id: 'ex_cable_fly', name: 'פרפר בכבלים', muscleGroup: 'חזה' },
+      { id: 'ex_chest_press', name: 'לחיצת חזה במכונה', muscleGroup: 'חזה' },
+      { id: 'ex_dips_chest', name: 'מקבילים לחזה', muscleGroup: 'חזה' },
+      { id: 'ex_pushups', name: 'שכיבות סמיכה', muscleGroup: 'חזה' },
+
+      // גב
+      { id: 'ex_pullups', name: 'מתח', muscleGroup: 'גב' },
+      { id: 'ex_lat_pulldown', name: 'משיכת פולי עליון', muscleGroup: 'גב' },
+      { id: 'ex_barbell_row', name: 'חתירה במוט', muscleGroup: 'גב' },
+      { id: 'ex_seated_row', name: 'חתירה בישיבה בכבל', muscleGroup: 'גב' },
+      { id: 'ex_db_row', name: 'חתירה עם משקולת יד אחת', muscleGroup: 'גב' },
+      { id: 'ex_deadlift', name: 'דדליפט קלאסי', muscleGroup: 'גב' },
+
+      // רגליים
+      { id: 'ex_squat', name: 'סקוואט במוט', muscleGroup: 'רגליים' },
+      { id: 'ex_leg_press', name: 'לחיצת רגליים (Leg Press)', muscleGroup: 'רגליים' },
+      { id: 'ex_rdl', name: 'דדליפט רומני (RDL)', muscleGroup: 'רגליים' },
+      { id: 'ex_leg_ext', name: 'פשיטת ברכיים במכונה', muscleGroup: 'רגליים' },
+      { id: 'ex_leg_curl', name: 'כפיפת ברכיים במכונה', muscleGroup: 'רגליים' },
+      { id: 'ex_lunges', name: 'לאנג׳ים עם משקולות', muscleGroup: 'רגליים' },
+      { id: 'ex_calves', name: 'הרמת עקבים לתאומים', muscleGroup: 'רגליים' },
+
+      // כתפיים
+      { id: 'ex_ohp_db', name: 'לחיצת כתפיים בישיבה (משקולות)', muscleGroup: 'כתפיים' },
+      { id: 'ex_ohp_bb', name: 'לחיצת כתפיים בעמידה (מוט)', muscleGroup: 'כתפיים' },
+      { id: 'ex_lat_raise', name: 'הרחקת כתפיים לצדדים', muscleGroup: 'כתפיים' },
+      { id: 'ex_face_pull', name: 'משיכת פנים בחבל (Face Pull)', muscleGroup: 'כתפיים' },
+      { id: 'ex_rear_delt', name: 'פרפר הפוך לכתף אחורית', muscleGroup: 'כתפיים' },
+
+      // יד קדמית
+      { id: 'ex_bb_curl', name: 'כפיפת מרפקים במוט', muscleGroup: 'יד קדמית' },
+      { id: 'ex_db_curl', name: 'כפיפת מרפקים עם משקולות', muscleGroup: 'יד קדמית' },
+      { id: 'ex_hammer_curl', name: 'כפיפת פטיש (Hammer Curl)', muscleGroup: 'יד קדמית' },
+      { id: 'ex_preacher_curl', name: 'כפיפת מרפקים בפריצ׳ר', muscleGroup: 'יד קדמית' },
+
+      // יד אחורית
+      { id: 'ex_tricep_pushdown', name: 'פשיטת מרפקים בחבל (פולי)', muscleGroup: 'יד אחורית' },
+      { id: 'ex_skullcrusher', name: 'לחיצה צרפתית (מוט W)', muscleGroup: 'יד אחורית' },
+      { id: 'ex_overhead_tricep', name: 'פשיטת מרפק מעל הראש', muscleGroup: 'יד אחורית' },
+
+      // בטן
+      { id: 'ex_cable_crunch', name: 'כפיפות בטן בכבל', muscleGroup: 'בטן' },
+      { id: 'ex_leg_raise', name: 'הרמת רגליים בתלייה', muscleGroup: 'בטן' },
+      { id: 'ex_plank', name: 'פלאנק (שניות)', muscleGroup: 'בטן' },
+    ];
+
+    // Default Starter Workout Templates
+    const DEFAULT_TEMPLATES = [
+      {
+        id: 'tpl_push',
+        name: 'Push — דחיפה',
+        description: 'חזה, כתפיים ויד אחורית',
+        exercises: [
+          { exerciseId: 'ex_bench', targetSets: 4 },
+          { exerciseId: 'ex_incline_db', targetSets: 3 },
+          { exerciseId: 'ex_ohp_db', targetSets: 3 },
+          { exerciseId: 'ex_lat_raise', targetSets: 4 },
+          { exerciseId: 'ex_tricep_pushdown', targetSets: 3 },
+        ]
+      },
+      {
+        id: 'tpl_pull',
+        name: 'Pull — משיכה',
+        description: 'גב, כתף אחורית ויד קדמית',
+        exercises: [
+          { exerciseId: 'ex_lat_pulldown', targetSets: 4 },
+          { exerciseId: 'ex_barbell_row', targetSets: 4 },
+          { exerciseId: 'ex_seated_row', targetSets: 3 },
+          { exerciseId: 'ex_face_pull', targetSets: 3 },
+          { exerciseId: 'ex_hammer_curl', targetSets: 3 },
+        ]
+      },
+      {
+        id: 'tpl_legs',
+        name: 'Legs — רגליים ובטן',
+        description: 'ארבע ראשי, המסטרינג, תאומים ובטן',
+        exercises: [
+          { exerciseId: 'ex_squat', targetSets: 4 },
+          { exerciseId: 'ex_rdl', targetSets: 3 },
+          { exerciseId: 'ex_leg_press', targetSets: 3 },
+          { exerciseId: 'ex_leg_curl', targetSets: 3 },
+          { exerciseId: 'ex_calves', targetSets: 4 },
+          { exerciseId: 'ex_cable_crunch', targetSets: 3 },
+        ]
+      },
+      {
+        id: 'tpl_fullbody',
+        name: 'Full Body — גוף מלא',
+        description: 'אימון מרוכז לכל קבוצות השרירים',
+        exercises: [
+          { exerciseId: 'ex_squat', targetSets: 3 },
+          { exerciseId: 'ex_bench', targetSets: 3 },
+          { exerciseId: 'ex_lat_pulldown', targetSets: 3 },
+          { exerciseId: 'ex_ohp_db', targetSets: 3 },
+          { exerciseId: 'ex_db_curl', targetSets: 2 },
+          { exerciseId: 'ex_tricep_pushdown', targetSets: 2 },
+        ]
+      }
+    ];
+
+    // Generate 3 realistic sample workouts on first launch
+    function generateSampleHistory() {
+      const now = Date.now();
+      const day = 24 * 60 * 60 * 1000;
+      return [
+        {
+          id: 'hist_sample_3',
+          name: 'Push — דחיפה',
+          date: new Date(now - 2 * day).toISOString(),
+          durationSeconds: 3420,
+          exercises: [
+            {
+              exerciseId: 'ex_bench',
+              name: 'לחיצת חזה במוט',
+              muscleGroup: 'חזה',
+              note: 'הרגיש יציב מאוד, להעלות 2.5 ק״ג שבוע הבא',
+              sets: [
+                { weight: 75, reps: 8, completed: true },
+                { weight: 80, reps: 8, completed: true },
+                { weight: 82.5, reps: 6, completed: true },
+                { weight: 80, reps: 7, completed: true },
+              ]
+            },
+            {
+              exerciseId: 'ex_incline_db',
+              name: 'לחיצת חזה בשיפוע חיובי (משקולות)',
+              muscleGroup: 'חזה',
+              note: '',
+              sets: [
+                { weight: 28, reps: 10, completed: true },
+                { weight: 30, reps: 9, completed: true },
+                { weight: 30, reps: 8, completed: true },
+              ]
+            },
+            {
+              exerciseId: 'ex_lat_raise',
+              name: 'הרחקת כתפיים לצדדים',
+              muscleGroup: 'כתפיים',
+              note: 'שליטה איטית בירידה',
+              sets: [
+                { weight: 12, reps: 14, completed: true },
+                { weight: 12, reps: 13, completed: true },
+                { weight: 12, reps: 12, completed: true },
+              ]
+            },
+            {
+              exerciseId: 'ex_tricep_pushdown',
+              name: 'פשיטת מרפקים בחבל (פולי)',
+              muscleGroup: 'יד אחורית',
+              note: '',
+              sets: [
+                { weight: 25, reps: 12, completed: true },
+                { weight: 27.5, reps: 11, completed: true },
+                { weight: 27.5, reps: 10, completed: true },
+              ]
+            }
+          ]
+        },
+        {
+          id: 'hist_sample_2',
+          name: 'Legs — רגליים ובטן',
+          date: new Date(now - 5 * day).toISOString(),
+          durationSeconds: 3780,
+          exercises: [
+            {
+              exerciseId: 'ex_squat',
+              name: 'סקוואט במוט',
+              muscleGroup: 'רגליים',
+              note: 'עומק מלא',
+              sets: [
+                { weight: 90, reps: 8, completed: true },
+                { weight: 100, reps: 6, completed: true },
+                { weight: 100, reps: 6, completed: true },
+                { weight: 95, reps: 7, completed: true },
+              ]
+            },
+            {
+              exerciseId: 'ex_rdl',
+              name: 'דדליפט רומני (RDL)',
+              muscleGroup: 'רגליים',
+              note: '',
+              sets: [
+                { weight: 80, reps: 10, completed: true },
+                { weight: 85, reps: 9, completed: true },
+                { weight: 85, reps: 8, completed: true },
+              ]
+            },
+            {
+              exerciseId: 'ex_leg_press',
+              name: 'לחיצת רגליים (Leg Press)',
+              muscleGroup: 'רגליים',
+              note: '',
+              sets: [
+                { weight: 160, reps: 12, completed: true },
+                { weight: 180, reps: 10, completed: true },
+                { weight: 180, reps: 10, completed: true },
+              ]
+            }
+          ]
+        },
+        {
+          id: 'hist_sample_1',
+          name: 'Push — דחיפה',
+          date: new Date(now - 9 * day).toISOString(),
+          durationSeconds: 3150,
+          exercises: [
+            {
+              exerciseId: 'ex_bench',
+              name: 'לחיצת חזה במוט',
+              muscleGroup: 'חזה',
+              note: '',
+              sets: [
+                { weight: 70, reps: 8, completed: true },
+                { weight: 75, reps: 8, completed: true },
+                { weight: 77.5, reps: 6, completed: true },
+                { weight: 75, reps: 7, completed: true },
+              ]
+            },
+            {
+              exerciseId: 'ex_incline_db',
+              name: 'לחיצת חזה בשיפוע חיובי (משקולות)',
+              muscleGroup: 'חזה',
+              note: '',
+              sets: [
+                { weight: 26, reps: 10, completed: true },
+                { weight: 28, reps: 9, completed: true },
+                { weight: 28, reps: 8, completed: true },
+              ]
+            },
+            {
+              exerciseId: 'ex_lat_raise',
+              name: 'הרחקת כתפיים לצדדים',
+              muscleGroup: 'כתפיים',
+              note: '',
+              sets: [
+                { weight: 10, reps: 15, completed: true },
+                { weight: 12, reps: 12, completed: true },
+                { weight: 12, reps: 12, completed: true },
+              ]
+            }
+          ]
+        }
+      ];
+    }
+
+    // =========================================================================
+    // Application State Management
+    // =========================================================================
+    let state = {
+      activeTab: 'workout',
+      settings: {
+        theme: 'dark',
+        autoRestTimer: true,
+        defaultRestSeconds: 90,
+        soundEnabled: true,
+      },
+      exercises: [],
+      templates: [],
+      history: [],
+      activeWorkout: null,
+      // Progress screen local UI state
+      progressSelectedExerciseId: null,
+      progressMetric: 'maxWeight', // 'maxWeight' | 'volume' | 'e1rm'
+    };
+
+    // Runtime Timers (not stored in localStorage except activeWorkout.startTime)
+    let workoutTimerInterval = null;
+    let restTimer = {
+      active: false,
+      totalSeconds: 90,
+      remainingSeconds: 0,
+      intervalId: null,
+      expanded: false,
+    };
+    let progressChartInstance = null;
+
+    // Generate unique short IDs
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    // Load data from localStorage or initialize defaults
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.settings = { ...state.settings, ...(parsed.settings || {}) };
+          state.exercises = Array.isArray(parsed.exercises) && parsed.exercises.length ? parsed.exercises : [...DEFAULT_EXERCISES];
+          state.templates = Array.isArray(parsed.templates) ? parsed.templates : [...DEFAULT_TEMPLATES];
+          state.history = Array.isArray(parsed.history) ? parsed.history : [];
+          state.activeWorkout = parsed.activeWorkout || null;
+        } else {
+          // First run: populate built-in exercises, templates, and sample history
+          state.exercises = [...DEFAULT_EXERCISES];
+          state.templates = JSON.parse(JSON.stringify(DEFAULT_TEMPLATES));
+          state.history = generateSampleHistory();
+          state.activeWorkout = null;
+          saveState();
+        }
+      } catch (err) {
+        console.error('Failed to load state:', err);
+        state.exercises = [...DEFAULT_EXERCISES];
+        state.templates = JSON.parse(JSON.stringify(DEFAULT_TEMPLATES));
+        state.history = generateSampleHistory();
+      }
+      applyTheme();
+    }
+
+    // Save entire persistent state immediately to localStorage
+    function saveState() {
+      try {
+        const payload = {
+          settings: state.settings,
+          exercises: state.exercises,
+          templates: state.templates,
+          history: state.history,
+          activeWorkout: state.activeWorkout,
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (err) {
+        console.error('Failed to save state:', err);
+        showToast('שגיאה בשמירת הנתונים', 'error');
+      }
+    }
+
+    // Apply Dark / Light Theme
+    function applyTheme() {
+      const htmlEl = document.documentElement;
+      const metaTheme = document.getElementById('meta-theme-color');
+      if (state.settings.theme === 'dark') {
+        htmlEl.classList.add('dark');
+        if (metaTheme) metaTheme.setAttribute('content', '#000000');
+      } else {
+        htmlEl.classList.remove('dark');
+        if (metaTheme) metaTheme.setAttribute('content', '#F2F2F7');
+      }
+    }
+
+    function toggleTheme() {
+      state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+      renderApp();
+    }
+
+    // =========================================================================
+    // Web Audio API — Subtle Pleasant Chime for Rest Timer Completion
+    // =========================================================================
+    function playRestChime() {
+      if (!state.settings.soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        // Play two gentle harmonic notes (C6 -> E6)
+        [1046.5, 1318.5].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+
+          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.45);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.48);
+        });
+      } catch (e) {
+        console.warn('Audio playback skipped:', e);
+      }
+    }
+
+    // =========================================================================
+    // Helper Functions (Formatting, Calculations, PRs, History Lookup)
+    // =========================================================================
+    function formatDuration(totalSec) {
+      const sec = Math.max(0, Math.floor(totalSec));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+    }
+
+    function formatDurationHebrew(totalSec) {
+      const mins = Math.round(totalSec / 60);
+      if (mins < 60) return `${mins} דק׳`;
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return m > 0 ? `${h} שע׳ ${m} דק׳` : `${h} שע׳`;
+    }
+
+    function formatDateHebrew(isoString) {
+      const d = new Date(isoString);
+      return d.toLocaleDateString('he-IL', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+      });
+    }
+
+    function formatFullDateHebrew(isoString) {
+      const d = new Date(isoString);
+      return d.toLocaleDateString('he-IL', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      });
+    }
+
+    function formatNumber(n) {
+      return Number(n || 0).toLocaleString('he-IL');
+    }
+
+    // Epley Formula for estimated 1RM: weight * (1 + reps / 30)
+    function calcEpley1RM(weight, reps) {
+      const w = parseFloat(weight) || 0;
+      const r = parseInt(reps, 10) || 0;
+      if (w <= 0 || r <= 0) return 0;
+      if (r === 1) return Math.round(w * 10) / 10;
+      return Math.round(w * (1 + r / 30) * 10) / 10;
+    }
+
+    function calcWorkoutStats(workout) {
+      let totalVolume = 0;
+      let totalSets = 0;
+      (workout.exercises || []).forEach(ex => {
+        (ex.sets || []).forEach(set => {
+          if (set.completed) {
+            totalSets += 1;
+            const w = parseFloat(set.weight) || 0;
+            const r = parseInt(set.reps, 10) || 0;
+            totalVolume += w * r;
+          }
+        });
+      });
+      return { totalVolume: Math.round(totalVolume), totalSets };
+    }
+
+    // Find previous performance for an exercise & specific set index from history
+    function getPreviousSetInfo(exerciseId, setIndex) {
+      for (const h of state.history) {
+        const foundEx = (h.exercises || []).find(e => e.exerciseId === exerciseId);
+        if (foundEx && foundEx.sets && foundEx.sets.length > 0) {
+          const targetSet = foundEx.sets[setIndex] || foundEx.sets[foundEx.sets.length - 1];
+          if (targetSet && (targetSet.weight || targetSet.reps)) {
+            return `${targetSet.weight || 0}×${targetSet.reps || 0}`;
+          }
+        }
+      }
+      return '—';
+    }
+
+    // Get Exercise object by ID
+    function getExerciseById(id) {
+      return state.exercises.find(e => e.id === id);
+    }
+
+    // Compute all-time PRs across history
+    function computeAllPRs(historyList = state.history) {
+      const prMap = {};
+      historyList.forEach(w => {
+        (w.exercises || []).forEach(ex => {
+          (ex.sets || []).forEach(set => {
+            if (!set.completed) return;
+            const weight = parseFloat(set.weight) || 0;
+            const reps = parseInt(set.reps, 10) || 0;
+            if (weight <= 0 || reps <= 0) return;
+
+            const e1rm = calcEpley1RM(weight, reps);
+            if (!prMap[ex.exerciseId]) {
+              prMap[ex.exerciseId] = {
+                exerciseId: ex.exerciseId,
+                name: ex.name,
+                muscleGroup: ex.muscleGroup || '',
+                maxWeight: weight,
+                maxWeightReps: reps,
+                maxWeightDate: w.date,
+                best1RM: e1rm,
+                best1RMDate: w.date,
+              };
+            } else {
+              const cur = prMap[ex.exerciseId];
+              if (weight > cur.maxWeight || (weight === cur.maxWeight && reps > cur.maxWeightReps)) {
+                cur.maxWeight = weight;
+                cur.maxWeightReps = reps;
+                cur.maxWeightDate = w.date;
+              }
+              if (e1rm > cur.best1RM) {
+                cur.best1RM = e1rm;
+                cur.best1RMDate = w.date;
+              }
+            }
+          });
+        });
+      });
+      return prMap;
+    }
+
+    // =========================================================================
+    // Toast & Custom iOS Confirmation Dialog (No alert() or confirm())
+    // =========================================================================
+    let toastTimeout = null;
+    function showToast(message, type = 'info') {
+      const root = document.getElementById('toast-root');
+      const content = document.getElementById('toast-content');
+      const dotColor = type === 'success' ? 'bg-iosGreen' : type === 'error' ? 'bg-iosRed' : 'bg-iosBlue';
+
+      content.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor}"></span><span>${escapeHtml(message)}</span>`;
+      root.classList.remove('opacity-0', '-translate-y-3');
+      root.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        root.classList.remove('opacity-100', 'translate-y-0');
+        root.classList.add('opacity-0', '-translate-y-3');
+      }, 2400);
+    }
+
+    function showConfirm({ title, message, confirmText = 'אישור', cancelText = 'ביטול', destructive = false, onConfirm }) {
+      const root = document.getElementById('confirm-root');
+      root.innerHTML = `
+        <div class="ios-card w-full max-w-[300px] overflow-hidden text-center animate-pop-in shadow-2xl">
+          <div class="p-5">
+            <h3 class="text-base font-bold mb-1.5">${escapeHtml(title)}</h3>
+            <p class="text-sm text-[var(--text-secondary)] leading-relaxed">${escapeHtml(message)}</p>
+          </div>
+          <div class="grid grid-cols-2 border-t border-[var(--border-subtle)] divide-x divide-x-reverse divide-[var(--border-subtle)]">
+            <button id="confirm-cancel-btn" class="py-3.5 text-sm font-medium text-[var(--accent)] active:bg-white/5 transition-colors">
+              ${escapeHtml(cancelText)}
+            </button>
+            <button id="confirm-ok-btn" class="py-3.5 text-sm font-bold ${destructive ? 'text-iosRed' : 'text-[var(--accent)]'} active:bg-white/5 transition-colors">
+              ${escapeHtml(confirmText)}
+            </button>
+          </div>
+        </div>
+      `;
+      root.classList.remove('hidden');
+
+      document.getElementById('confirm-cancel-btn').onclick = () => {
+        root.classList.add('hidden');
+      };
+      document.getElementById('confirm-ok-btn').onclick = () => {
+        root.classList.add('hidden');
+        if (onConfirm) onConfirm();
+      };
+    }
+
+    function openModal(htmlContent) {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = htmlContent;
+      root.classList.remove('hidden');
+      root.onclick = (e) => {
+        if (e.target === root) closeModal();
+      };
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.innerHTML = '';
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // Navigation & Main Render Loop
+    // =========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      renderApp();
+      const main = document.getElementById('app-main');
+      if (main) main.scrollTop = 0;
+    }
+
+    function renderApp() {
+      updateTabBar();
+      renderHeader();
+      renderMain();
+      renderRestTimerFloat();
+      syncWorkoutClock();
+    }
+
+    function updateTabBar() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        if (isActive) {
+          btn.classList.add('text-[var(--accent)]');
+          btn.classList.remove('text-[var(--text-secondary)]');
+        } else {
+          btn.classList.remove('text-[var(--accent)]');
+          btn.classList.add('text-[var(--text-secondary)]');
+        }
+      });
+    }
+
+    function renderHeader() {
+      const header = document.getElementById('app-header');
+
+      // Active Workout Header
+      if (state.activeTab === 'workout' && state.activeWorkout) {
+        const elapsed = Math.floor((Date.now() - state.activeWorkout.startTime) / 1000);
+        header.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="confirmDiscardWorkout()" title="בטל אימון" class="p-2 -mr-1 rounded-xl text-iosRed hover:bg-iosRed/10 active:scale-95 transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+
+            <div class="flex-1 min-w-0 text-center">
+              <input
+                type="text"
+                value="${escapeHtml(state.activeWorkout.name)}"
+                onchange="updateActiveWorkoutName(this.value)"
+                class="w-full bg-transparent text-center font-bold text-base focus:outline-none focus:bg-[var(--bg-input)] rounded-lg px-2 py-0.5 truncate"
+                aria-label="שם האימון"
+              />
+              <div class="flex items-center justify-center gap-2 text-xs text-[var(--text-secondary)] mt-0.5">
+                <span class="inline-block w-1.5 h-1.5 rounded-full bg-iosGreen animate-pulse"></span>
+                <span id="live-workout-timer" class="font-mono font-semibold text-[var(--text-primary)]">${formatDuration(elapsed)}</span>
+                <button onclick="openRestTimerQuick()" class="mr-1 px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[11px] text-[var(--accent)] font-medium flex items-center gap-1 active:scale-95">
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                  מנוחה
+                </button>
+              </div>
+            </div>
+
+            <button onclick="attemptFinishWorkout()" class="px-4 py-2 rounded-full bg-iosGreen text-black font-bold text-sm shadow-lg shadow-iosGreen/20 active:scale-95 transition">
+              סיום
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      // Standard Page Headers
+      const titles = {
+        workout: 'אימון',
+        templates: 'תוכניות אימון',
+        history: 'היסטוריה',
+        progress: 'התקדמות',
+      };
+
+      const rightAction = state.activeTab === 'templates'
+        ? `<button onclick="openTemplateEditor()" class="px-3.5 py-1.5 rounded-full bg-[var(--accent)] text-white text-sm font-semibold active:scale-95 transition flex items-center gap-1">
+             <span>+ חדשה</span>
+           </button>`
+        : `<button onclick="openSettingsModal()" aria-label="הגדרות" class="p-2 rounded-full bg-[var(--bg-elevated)] text-[var(--text-primary)] active:scale-95 transition">
+             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+               <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+               <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+             </svg>
+           </button>`;
+
+      // If there's an active workout while viewing another tab, show a slim resume banner
+      const resumeBanner = (state.activeWorkout && state.activeTab !== 'workout')
+        ? `<button onclick="switchTab('workout')" class="mt-2.5 w-full py-2 px-3 rounded-xl bg-iosGreen/15 border border-iosGreen/30 flex items-center justify-between text-xs font-semibold text-iosGreen active:scale-[0.99] transition">
+             <span class="flex items-center gap-2">
+               <span class="w-2 h-2 rounded-full bg-iosGreen animate-pulse"></span>
+               אימון פעיל: ${escapeHtml(state.activeWorkout.name)}
+             </span>
+             <span>חזור לאימון ←</span>
+           </button>`
+        : '';
+
+      header.innerHTML = `
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-2xl font-extrabold tracking-tight">${titles[state.activeTab]}</h1>
+          </div>
+          <div class="flex items-center gap-2">
+            ${rightAction}
+          </div>
+        </div>
+        ${resumeBanner}
+      `;
+    }
+
+    function renderMain() {
+      const main = document.getElementById('app-main');
+      if (state.activeTab === 'workout') {
+        if (state.activeWorkout) {
+          renderActiveWorkoutView(main);
+        } else {
+          renderWorkoutStartView(main);
+        }
+      } else if (state.activeTab === 'templates') {
+        renderTemplatesView(main);
+      } else if (state.activeTab === 'history') {
+        renderHistoryView(main);
+      } else if (state.activeTab === 'progress') {
+        renderProgressView(main);
+      }
+    }
+
+    // =========================================================================
+    // TAB 1: WORKOUT (Start Screen & Active Workout Session)
+    // =========================================================================
+    function renderWorkoutStartView(container) {
+      const weekCount = getWorkoutsThisWeek().length;
+
+      container.innerHTML = `
+        <!-- Quick Hero Card -->
+        <div class="ios-card p-5 mb-5 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <p class="text-xs font-medium text-[var(--text-secondary)]">מוכן לאימון?</p>
+              <h2 class="text-lg font-bold mt-0.5">התחל לתעד את הביצועים שלך</h2>
+            </div>
+            <div class="px-3 py-1.5 rounded-2xl bg-[var(--bg-elevated)] text-center">
+              <div class="text-base font-extrabold text-[var(--accent)] leading-none">${weekCount}</div>
+              <div class="text-[10px] text-[var(--text-secondary)] mt-0.5">השבוע</div>
+            </div>
+          </div>
+
+          <button onclick="startEmptyWorkout()" class="w-full py-3.5 px-4 rounded-2xl bg-[var(--accent)] text-white font-bold text-base shadow-lg shadow-iosBlue/25 active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+            התחל אימון חדש ריק
+          </button>
+        </div>
+
+        <!-- My Templates Quick Start -->
+        <div class="flex items-center justify-between mb-3 px-1">
+          <h3 class="text-base font-bold">התוכניות שלי</h3>
+          <button onclick="switchTab('templates')" class="text-xs font-semibold text-[var(--accent)]">נהל תוכניות</button>
+        </div>
+
+        <div class="space-y-3">
+          ${state.templates.length === 0 ? `
+            <div class="ios-card p-6 text-center text-[var(--text-secondary)] text-sm">
+              אין עדיין תוכניות שמורות. תוכל ליצור תוכנית בלשונית "תוכניות".
+            </div>
+          ` : state.templates.map(tpl => {
+            const exNames = tpl.exercises
+              .map(item => getExerciseById(item.exerciseId)?.name)
+              .filter(Boolean);
+            return `
+              <div class="ios-card p-4 active:scale-[0.99] transition">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0 flex-1">
+                    <h4 class="font-bold text-base truncate">${escapeHtml(tpl.name)}</h4>
+                    <p class="text-xs text-[var(--text-secondary)] mt-1 line-clamp-2 leading-relaxed">
+                      ${exNames.length ? escapeHtml(exNames.join(' • ')) : 'ללא תרגילים עדיין'}
+                    </p>
+                  </div>
+                  <button onclick="startWorkoutFromTemplate('${tpl.id}')" class="shrink-0 px-4 py-2 rounded-xl bg-[var(--accent)]/15 text-[var(--accent)] font-bold text-sm active:scale-95 transition">
+                    התחל
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderActiveWorkoutView(container) {
+      const aw = state.activeWorkout;
+      const stats = calcWorkoutStats(aw);
+
+      container.innerHTML = `
+        <!-- Live Session Summary Strip -->
+        <div class="grid grid-cols-2 gap-2.5 mb-4">
+          <div class="ios-card px-3.5 py-2.5 flex items-center justify-between">
+            <span class="text-xs text-[var(--text-secondary)]">נפח כולל</span>
+            <span class="font-bold text-sm">${formatNumber(stats.totalVolume)} ק״ג</span>
+          </div>
+          <div class="ios-card px-3.5 py-2.5 flex items-center justify-between">
+            <span class="text-xs text-[var(--text-secondary)]">סטים שהושלמו</span>
+            <span class="font-bold text-sm text-iosGreen">${stats.totalSets}</span>
+          </div>
+        </div>
+
+        <!-- Exercise Cards -->
+        <div class="space-y-4">
+          ${aw.exercises.length === 0 ? `
+            <div class="ios-card p-8 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-[var(--accent)]/15 text-[var(--accent)] mx-auto mb-3 flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                </svg>
+              </div>
+              <p class="font-bold text-base mb-1">האימון שלך ריק</p>
+              <p class="text-xs text-[var(--text-secondary)]">הוסף את התרגיל הראשון כדי להתחיל לתעד סטים</p>
+            </div>
+          ` : aw.exercises.map((ex, exIdx) => `
+            <div class="ios-card overflow-hidden">
+              <!-- Exercise Header -->
+              <div class="px-4 pt-3.5 pb-2 flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <h3 class="font-bold text-base text-[var(--accent)] leading-snug">${escapeHtml(ex.name)}</h3>
+                  <span class="inline-block mt-0.5 text-[11px] font-medium px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+                    ${escapeHtml(ex.muscleGroup || 'כללי')}
+                  </span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button onclick="toggleExerciseNote('${ex.uid}')" title="הוסף הערה" class="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:bg-white/5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    </svg>
+                  </button>
+                  <button onclick="removeExerciseFromWorkout('${ex.uid}')" title="הסר תרגיל" class="p-2 rounded-xl text-[var(--text-secondary)] hover:text-iosRed active:bg-white/5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Optional Note Input -->
+              <div id="note-wrap-${ex.uid}" class="${ex.showNote || ex.note ? '' : 'hidden'} px-4 pb-2.5">
+                <input
+                  type="text"
+                  placeholder="הוסף הערה לתרגיל (למשל: אחיזה רחבה, טמפו איטי)..."
+                  value="${escapeHtml(ex.note || '')}"
+                  oninput="updateExerciseNote('${ex.uid}', this.value)"
+                  class="ios-input w-full px-3 py-2 text-xs"
+                />
+              </div>
+
+              <!-- Sets Table Header -->
+              <div class="grid grid-cols-[34px_1fr_72px_68px_42px_28px] gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] text-center border-y border-[var(--border-subtle)]">
+                <div>סט</div>
+                <div>קודם</div>
+                <div>ק״ג</div>
+                <div>חזרות</div>
+                <div>בוצע</div>
+                <div></div>
+              </div>
+
+              <!-- Sets Rows -->
+              <div class="divide-y divide-[var(--border-subtle)]">
+                ${ex.sets.map((set, sIdx) => {
+                  const prevText = getPreviousSetInfo(ex.exerciseId, sIdx);
+                  return `
+                    <div class="grid grid-cols-[34px_1fr_72px_68px_42px_28px] gap-1.5 px-3 py-2 items-center text-center transition-colors ${set.completed ? 'set-row-done' : ''}">
+                      <div class="text-xs font-bold text-[var(--text-secondary)]">${sIdx + 1}</div>
+                      <div class="text-xs text-[var(--text-secondary)] font-mono truncate">${prevText}</div>
+                      <div>
+                        <input
+                          type="number"
+                          inputmode="decimal"
+                          step="any"
+                          placeholder="0"
+                          value="${set.weight !== '' && set.weight !== null ? set.weight : ''}"
+                          oninput="updateSetValue('${ex.uid}', '${set.uid}', 'weight', this.value)"
+                          class="ios-input w-full py-2 px-1 text-center font-bold text-sm"
+                        />
+                      </div>
+                      <div>
+                        <input
+                          type="number"
+                          inputmode="numeric"
+                          placeholder="0"
+                          value="${set.reps !== '' && set.reps !== null ? set.reps : ''}"
+                          oninput="updateSetValue('${ex.uid}', '${set.uid}', 'reps', this.value)"
+                          class="ios-input w-full py-2 px-1 text-center font-bold text-sm"
+                        />
+                      </div>
+                      <div class="flex justify-center">
+                        <button
+                          onclick="toggleSetComplete('${ex.uid}', '${set.uid}')"
+                          aria-label="סמן סט כהושלם"
+                          class="w-9 h-9 rounded-xl flex items-center justify-center transition active:scale-90 ${
+                            set.completed
+                              ? 'bg-iosGreen text-black shadow-sm shadow-iosGreen/30'
+                              : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+                          }"
+                        >
+                          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                          </svg>
+                        </button>
+                      </div>
+                      <div class="flex justify-center">
+                        <button
+                          onclick="deleteSet('${ex.uid}', '${set.uid}')"
+                          aria-label="מחק סט"
+                          class="p-1.5 text-[var(--text-secondary)] hover:text-iosRed transition"
+                        >
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <!-- Add Set Button -->
+              <div class="p-2.5">
+                <button onclick="addSetToExercise('${ex.uid}')" class="w-full py-2.5 rounded-xl bg-[var(--bg-elevated)] text-xs font-bold text-[var(--text-primary)] active:scale-[0.98] transition">
+                  + הוסף סט
+                </button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Add Exercise Button -->
+        <button onclick="openExercisePicker('workout')" class="mt-4 w-full py-3.5 rounded-2xl bg-[var(--accent)]/15 border border-[var(--accent)]/30 text-[var(--accent)] font-bold text-sm active:scale-[0.98] transition flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          הוסף תרגיל
+        </button>
+
+        <!-- Discard Workout Link -->
+        <button onclick="confirmDiscardWorkout()" class="mt-4 w-full py-3 rounded-2xl text-iosRed text-xs font-semibold active:bg-iosRed/10 transition">
+          בטל אימון זה
+        </button>
+      `;
+    }
+
+    // Active Workout Actions
+    function startEmptyWorkout() {
+      const hour = new Date().getHours();
+      const defaultName = hour < 12 ? 'אימון בוקר' : hour < 17 ? 'אימון צהריים' : 'אימון ערב';
+      state.activeWorkout = {
+        id: uid('wk'),
+        name: defaultName,
+        startTime: Date.now(),
+        exercises: [],
+      };
+      state.activeTab = 'workout';
+      saveState();
+      renderApp();
+      showToast('האימון התחיל! בהצלחה 💪', 'success');
+    }
+
+    function startWorkoutFromTemplate(templateId) {
+      const tpl = state.templates.find(t => t.id === templateId);
+      if (!tpl) return;
+
+      const startNow = () => {
+        const exercises = tpl.exercises.map(item => {
+          const exDef = getExerciseById(item.exerciseId);
+          const count = Math.max(1, item.targetSets || 3);
+          const sets = [];
+          for (let i = 0; i < count; i++) {
+            sets.push({ uid: uid('set'), weight: '', reps: '', completed: false });
+          }
+          return {
+            uid: uid('aex'),
+            exerciseId: item.exerciseId,
+            name: exDef ? exDef.name : 'תרגיל',
+            muscleGroup: exDef ? exDef.muscleGroup : 'כללי',
+            note: '',
+            showNote: false,
+            sets,
+          };
+        });
+
+        state.activeWorkout = {
+          id: uid('wk'),
+          name: tpl.name,
+          startTime: Date.now(),
+          exercises,
+        };
+        state.activeTab = 'workout';
+        saveState();
+        renderApp();
+        showToast(`התחלת: ${tpl.name}`, 'success');
+      };
+
+      if (state.activeWorkout) {
+        showConfirm({
+          title: 'יש כבר אימון פעיל',
+          message: 'האם להחליף את האימון הנוכחי בתוכנית שבחרת?',
+          confirmText: 'החלף אימון',
+          destructive: true,
+          onConfirm: startNow,
+        });
+      } else {
+        startNow();
+      }
+    }
+
+    function startWorkoutFromHistory(historyId) {
+      const hist = state.history.find(h => h.id === historyId);
+      if (!hist) return;
+
+      const launch = () => {
+        closeModal();
+        state.activeWorkout = {
+          id: uid('wk'),
+          name: hist.name,
+          startTime: Date.now(),
+          exercises: hist.exercises.map(ex => ({
+            uid: uid('aex'),
+            exerciseId: ex.exerciseId,
+            name: ex.name,
+            muscleGroup: ex.muscleGroup || 'כללי',
+            note: ex.note || '',
+            showNote: Boolean(ex.note),
+            sets: ex.sets.map(s => ({
+              uid: uid('set'),
+              weight: s.weight || '',
+              reps: s.reps || '',
+              completed: false,
+            })),
+          })),
+        };
+        state.activeTab = 'workout';
+        saveState();
+        renderApp();
+        showToast('האימון נטען מחדש בהצלחה', 'success');
+      };
+
+      if (state.activeWorkout) {
+        showConfirm({
+          title: 'יש כבר אימון פעיל',
+          message: 'האם להחליף את האימון הפעיל באימון מההיסטוריה?',
+          confirmText: 'החלף',
+          destructive: true,
+          onConfirm: launch,
+        });
+      } else {
+        launch();
+      }
+    }
+
+    function updateActiveWorkoutName(val) {
+      if (!state.activeWorkout) return;
+      state.activeWorkout.name = val.trim() || 'אימון ללא שם';
+      saveState();
+    }
+
+    function addExerciseToActiveWorkout(exerciseId) {
+      if (!state.activeWorkout) return;
+      const exDef = getExerciseById(exerciseId);
+      if (!exDef) return;
+
+      state.activeWorkout.exercises.push({
+        uid: uid('aex'),
+        exerciseId: exDef.id,
+        name: exDef.name,
+        muscleGroup: exDef.muscleGroup,
+        note: '',
+        showNote: false,
+        sets: [
+          { uid: uid('set'), weight: '', reps: '', completed: false },
+          { uid: uid('set'), weight: '', reps: '', completed: false },
+          { uid: uid('set'), weight: '', reps: '', completed: false },
+        ],
+      });
+      saveState();
+      closeModal();
+      renderMain();
+      showToast(`נוסף: ${exDef.name}`);
+    }
+
+    function removeExerciseFromWorkout(exUid) {
+      if (!state.activeWorkout) return;
+      showConfirm({
+        title: 'הסרת תרגיל',
+        message: 'להסיר תרגיל זה מהאימון הנוכחי?',
+        confirmText: 'הסר',
+        destructive: true,
+        onConfirm: () => {
+          state.activeWorkout.exercises = state.activeWorkout.exercises.filter(e => e.uid !== exUid);
+          saveState();
+          renderMain();
+        }
+      });
+    }
+
+    function toggleExerciseNote(exUid) {
+      const ex = state.activeWorkout?.exercises.find(e => e.uid === exUid);
+      if (!ex) return;
+      ex.showNote = !ex.showNote;
+      const wrap = document.getElementById(`note-wrap-${exUid}`);
+      if (wrap) {
+        wrap.classList.toggle('hidden', !ex.showNote && !ex.note);
+        if (ex.showNote) {
+          const inp = wrap.querySelector('input');
+          if (inp) inp.focus();
+        }
+      }
+      saveState();
+    }
+
+    function updateExerciseNote(exUid, value) {
+      const ex = state.activeWorkout?.exercises.find(e => e.uid === exUid);
+      if (!ex) return;
+      ex.note = value;
+      saveState();
+    }
+
+    function addSetToExercise(exUid) {
+      const ex = state.activeWorkout?.exercises.find(e => e.uid === exUid);
+      if (!ex) return;
+      const lastSet = ex.sets[ex.sets.length - 1];
+      ex.sets.push({
+        uid: uid('set'),
+        weight: lastSet ? lastSet.weight : '',
+        reps: lastSet ? lastSet.reps : '',
+        completed: false,
+      });
+      saveState();
+      renderMain();
+    }
+
+    function deleteSet(exUid, setUid) {
+      const ex = state.activeWorkout?.exercises.find(e => e.uid === exUid);
+      if (!ex) return;
+      if (ex.sets.length <= 1) {
+        showToast('חייב להישאר לפחות סט אחד', 'error');
+        return;
+      }
+      ex.sets = ex.sets.filter(s => s.uid !== setUid);
+      saveState();
+      renderMain();
+    }
+
+    function updateSetValue(exUid, setUid, field, value) {
+      const ex = state.activeWorkout?.exercises.find(e => e.uid === exUid);
+      if (!ex) return;
+      const set = ex.sets.find(s => s.uid === setUid);
+      if (!set) return;
+      set[field] = value;
+      saveState();
+    }
+
+    function toggleSetComplete(exUid, setUid) {
+      const ex = state.activeWorkout?.exercises.find(e => e.uid === exUid);
+      if (!ex) return;
+      const set = ex.sets.find(s => s.uid === setUid);
+      if (!set) return;
+
+      set.completed = !set.completed;
+      saveState();
+      renderMain();
+
+      if (set.completed && state.settings.autoRestTimer) {
+        startRestTimer(state.settings.defaultRestSeconds);
+      }
+    }
+
+    function confirmDiscardWorkout() {
+      showConfirm({
+        title: 'ביטול אימון',
+        message: 'האם אתה בטוח שברצונך לבטל ולמחוק את האימון הפעיל? הנתונים לא יישמרו.',
+        confirmText: 'מחק אימון',
+        destructive: true,
+        onConfirm: () => {
+          stopRestTimer();
+          state.activeWorkout = null;
+          saveState();
+          renderApp();
+          showToast('האימון בוטל');
+        }
+      });
+    }
+
+    function attemptFinishWorkout() {
+      if (!state.activeWorkout) return;
+      const stats = calcWorkoutStats(state.activeWorkout);
+      if (stats.totalSets === 0) {
+        showConfirm({
+          title: 'לא סומנו סטים',
+          message: 'עדיין לא סימנת אף סט כהושלם (✓). האם לסיים ולבטל את האימון?',
+          confirmText: 'בטל אימון',
+          cancelText: 'המשך אימון',
+          destructive: true,
+          onConfirm: () => {
+            stopRestTimer();
+            state.activeWorkout = null;
+            saveState();
+            renderApp();
+          }
+        });
+        return;
+      }
+
+      showConfirm({
+        title: 'סיום אימון',
+        message: `השלמת ${stats.totalSets} סטים בנפח כולל של ${formatNumber(stats.totalVolume)} ק״ג. לשמור את האימון?`,
+        confirmText: 'שמור וסיים',
+        onConfirm: finalizeWorkout,
+      });
+    }
+
+    function finalizeWorkout() {
+      const aw = state.activeWorkout;
+      const durationSeconds = Math.max(60, Math.floor((Date.now() - aw.startTime) / 1000));
+
+      // Compute PRs BEFORE adding this workout
+      const previousPRs = computeAllPRs(state.history);
+
+      // Keep only exercises with at least 1 completed set
+      const cleanedExercises = aw.exercises
+        .map(ex => ({
+          exerciseId: ex.exerciseId,
+          name: ex.name,
+          muscleGroup: ex.muscleGroup,
+          note: ex.note || '',
+          sets: ex.sets
+            .filter(s => s.completed)
+            .map(s => ({
+              weight: parseFloat(s.weight) || 0,
+              reps: parseInt(s.reps, 10) || 0,
+              completed: true,
+            })),
+        }))
+        .filter(ex => ex.sets.length > 0);
+
+      // Detect New Personal Records
+      const newPRs = [];
+      cleanedExercises.forEach(ex => {
+        let sessionMaxWeight = 0;
+        let sessionMax1RM = 0;
+        ex.sets.forEach(s => {
+          if (s.weight > sessionMaxWeight) sessionMaxWeight = s.weight;
+          const e1rm = calcEpley1RM(s.weight, s.reps);
+          if (e1rm > sessionMax1RM) sessionMax1RM = e1rm;
+        });
+
+        const prev = previousPRs[ex.exerciseId];
+        if (sessionMaxWeight > 0) {
+          if (!prev || sessionMaxWeight > prev.maxWeight) {
+            newPRs.push({ name: ex.name, label: `שיא משקל: ${sessionMaxWeight} ק״ג` });
+          } else if (sessionMax1RM > prev.best1RM) {
+            newPRs.push({ name: ex.name, label: `שיא 1RM משוער: ${sessionMax1RM} ק״ג` });
+          }
+        }
+      });
+
+      const finishedRecord = {
+        id: uid('hist'),
+        name: aw.name,
+        date: new Date().toISOString(),
+        durationSeconds,
+        exercises: cleanedExercises,
+      };
+
+      const stats = calcWorkoutStats(finishedRecord);
+
+      state.history.unshift(finishedRecord);
+      state.activeWorkout = null;
+      stopRestTimer();
+      saveState();
+      renderApp();
+
+      // Show Celebratory Finish Modal
+      openModal(`
+        <div class="ios-card w-full max-w-[390px] mx-4 p-6 text-center animate-pop-in shadow-2xl">
+          <div class="w-16 h-16 rounded-full bg-iosGreen/20 text-iosGreen mx-auto mb-3 flex items-center justify-center text-3xl">
+            🏆
+          </div>
+          <h2 class="text-2xl font-extrabold mb-1">כל הכבוד!</h2>
+          <p class="text-sm text-[var(--text-secondary)] mb-5">סיימת את "${escapeHtml(finishedRecord.name)}"</p>
+
+          <div class="grid grid-cols-3 gap-2.5 mb-5">
+            <div class="bg-[var(--bg-elevated)] rounded-2xl p-3">
+              <div class="text-xs text-[var(--text-secondary)] mb-1">משך</div>
+              <div class="font-extrabold text-sm">${formatDurationHebrew(durationSeconds)}</div>
+            </div>
+            <div class="bg-[var(--bg-elevated)] rounded-2xl p-3">
+              <div class="text-xs text-[var(--text-secondary)] mb-1">נפח כולל</div>
+              <div class="font-extrabold text-sm">${formatNumber(stats.totalVolume)} ק״ג</div>
+            </div>
+            <div class="bg-[var(--bg-elevated)] rounded-2xl p-3">
+              <div class="text-xs text-[var(--text-secondary)] mb-1">סטים</div>
+              <div class="font-extrabold text-sm text-iosGreen">${stats.totalSets}</div>
+            </div>
+          </div>
+
+          ${newPRs.length > 0 ? `
+            <div class="bg-iosOrange/10 border border-iosOrange/30 rounded-2xl p-3.5 mb-5 text-right">
+              <div class="text-xs font-bold text-iosOrange mb-2 flex items-center gap-1.5">
+                <span>🔥</span> שיאים אישיים חדשים (PR)!
+              </div>
+              <div class="space-y-1.5">
+                ${newPRs.map(pr => `
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-semibold truncate ml-2">${escapeHtml(pr.name)}</span>
+                    <span class="text-iosOrange font-bold shrink-0">${escapeHtml(pr.label)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <button onclick="closeModal()" class="w-full py-3.5 rounded-2xl bg-[var(--accent)] text-white font-bold text-base active:scale-[0.98] transition">
+            מעולה, סגור
+          </button>
+        </div>
+      `);
+    }
+
+    // Live Workout Elapsed Timer Interval
+    function syncWorkoutClock() {
+      if (workoutTimerInterval) {
+        clearInterval(workoutTimerInterval);
+        workoutTimerInterval = null;
+      }
+      if (state.activeWorkout) {
+        workoutTimerInterval = setInterval(() => {
+          const el = document.getElementById('live-workout-timer');
+          if (el && state.activeWorkout) {
+            const elapsed = Math.floor((Date.now() - state.activeWorkout.startTime) / 1000);
+            el.textContent = formatDuration(elapsed);
+          }
+        }, 1000);
+      }
+    }
+
+    // =========================================================================
+    // Floating Rest Timer
+    // =========================================================================
+    function startRestTimer(seconds = 90) {
+      if (restTimer.intervalId) clearInterval(restTimer.intervalId);
+      restTimer.active = true;
+      restTimer.totalSeconds = seconds;
+      restTimer.remainingSeconds = seconds;
+
+      restTimer.intervalId = setInterval(() => {
+        restTimer.remainingSeconds -= 1;
+        if (restTimer.remainingSeconds <= 0) {
+          stopRestTimer();
+          playRestChime();
+          showToast('זמן המנוחה הסתיים! קדימה לסט הבא 💪', 'success');
+        } else {
+          renderRestTimerFloat();
+        }
+      }, 1000);
+
+      renderRestTimerFloat();
+    }
+
+    function adjustRestTimer(delta) {
+      if (!restTimer.active) return;
+      restTimer.remainingSeconds = Math.max(5, restTimer.remainingSeconds + delta);
+      if (restTimer.remainingSeconds > restTimer.totalSeconds) {
+        restTimer.totalSeconds = restTimer.remainingSeconds;
+      }
+      renderRestTimerFloat();
+    }
+
+    function stopRestTimer() {
+      if (restTimer.intervalId) clearInterval(restTimer.intervalId);
+      restTimer.intervalId = null;
+      restTimer.active = false;
+      restTimer.remainingSeconds = 0;
+      renderRestTimerFloat();
+    }
+
+    function openRestTimerQuick() {
+      if (!restTimer.active) {
+        startRestTimer(state.settings.defaultRestSeconds);
+      } else {
+        restTimer.expanded = !restTimer.expanded;
+        renderRestTimerFloat();
+      }
+    }
+
+    function renderRestTimerFloat() {
+      const container = document.getElementById('rest-timer-float');
+      if (!restTimer.active) {
+        container.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+
+      const pct = Math.max(0, Math.min(100, (restTimer.remainingSeconds / restTimer.totalSeconds) * 100));
+      container.classList.remove('hidden');
+      container.innerHTML = `
+        <div class="ios-card shadow-2xl border border-[var(--accent)]/40 overflow-hidden bg-[var(--bg-card)]/95 backdrop-blur-xl">
+          <!-- Progress Bar -->
+          <div class="h-1 w-full bg-[var(--bg-elevated)]">
+            <div class="h-full bg-[var(--accent)] transition-all duration-1000 ease-linear" style="width: ${pct}%"></div>
+          </div>
+
+          <div class="p-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-[var(--accent)]/15 text-[var(--accent)] flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="text-[10px] font-medium text-[var(--text-secondary)]">טיימר מנוחה</div>
+                  <div class="text-lg font-extrabold font-mono leading-tight">${formatDuration(restTimer.remainingSeconds)}</div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button onclick="adjustRestTimer(-15)" class="px-2.5 py-1.5 rounded-xl bg-[var(--bg-elevated)] text-xs font-bold active:scale-95">-15</button>
+                <button onclick="adjustRestTimer(15)" class="px-2.5 py-1.5 rounded-xl bg-[var(--bg-elevated)] text-xs font-bold active:scale-95">+15</button>
+                <button onclick="stopRestTimer()" class="px-3 py-1.5 rounded-xl bg-iosRed/15 text-iosRed text-xs font-bold active:scale-95">דלג</button>
+              </div>
+            </div>
+
+            <!-- Presets Row -->
+            <div class="grid grid-cols-4 gap-1.5 mt-2.5 pt-2 border-t border-[var(--border-subtle)]">
+              ${[60, 90, 120, 180].map(sec => `
+                <button onclick="startRestTimer(${sec})" class="py-1 rounded-lg text-[11px] font-semibold transition ${
+                  restTimer.totalSeconds === sec ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+                }">
+                  ${sec} שנ׳
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // Exercise Picker Modal (Used in Active Workout & Template Editor)
+    // =========================================================================
+    let pickerContext = { mode: 'workout', search: '', muscle: 'הכל', callback: null };
+
+    function openExercisePicker(mode = 'workout', customCallback = null) {
+      pickerContext = { mode, search: '', muscle: 'הכל', callback: customCallback };
+      renderExercisePickerModal();
+    }
+
+    function renderExercisePickerModal() {
+      const filtered = state.exercises.filter(ex => {
+        const matchMuscle = pickerContext.muscle === 'הכל' || ex.muscleGroup === pickerContext.muscle;
+        const matchSearch = !pickerContext.search || ex.name.toLowerCase().includes(pickerContext.search.toLowerCase());
+        return matchMuscle && matchSearch;
+      });
+
+      openModal(`
+        <div class="ios-card w-full max-w-[430px] h-[85dvh] sm:h-[78dvh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-slide-up">
+          <!-- Modal Header -->
+          <div class="px-4 pt-4 pb-3 border-b border-[var(--border-subtle)] flex items-center justify-between">
+            <h3 class="text-lg font-extrabold">בחר תרגיל</h3>
+            <div class="flex items-center gap-2">
+              <button onclick="openCreateExerciseForm()" class="px-3 py-1.5 rounded-full bg-[var(--accent)]/15 text-[var(--accent)] text-xs font-bold active:scale-95">
+                + תרגיל חדש
+              </button>
+              <button onclick="closeModal()" class="p-1.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Search & Muscle Filter -->
+          <div class="px-4 py-3 space-y-2.5 border-b border-[var(--border-subtle)]">
+            <div class="relative">
+              <input
+                type="text"
+                id="ex-picker-search"
+                value="${escapeHtml(pickerContext.search)}"
+                oninput="updatePickerSearch(this.value)"
+                placeholder="חיפוש תרגיל..."
+                class="ios-input w-full pr-9 pl-3 py-2.5 text-sm"
+              />
+              <svg class="w-4 h-4 text-[var(--text-secondary)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+              </svg>
+            </div>
+
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              ${MUSCLE_GROUPS.map(mg => `
+                <button onclick="updatePickerMuscle('${mg}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+                  pickerContext.muscle === mg
+                    ? 'bg-[var(--accent)] text-white'
+                    : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+                }">
+                  ${mg}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Exercise List -->
+          <div id="ex-picker-list" class="flex-1 overflow-y-auto divide-y divide-[var(--border-subtle)] px-2">
+            ${renderExercisePickerListItems(filtered)}
+          </div>
+        </div>
+      `);
+    }
+
+    function renderExercisePickerListItems(list) {
+      if (list.length === 0) {
+        return `
+          <div class="p-8 text-center">
+            <p class="text-sm text-[var(--text-secondary)] mb-3">לא נמצאו תרגילים תואמים</p>
+            <button onclick="openCreateExerciseForm()" class="px-4 py-2 rounded-xl bg-[var(--accent)] text-white text-xs font-bold">
+              צור תרגיל חדש
+            </button>
+          </div>
+        `;
+      }
+      return list.map(ex => `
+        <button onclick="selectExerciseFromPicker('${ex.id}')" class="w-full px-3 py-3.5 flex items-center justify-between text-right active:bg-white/5 rounded-xl transition">
+          <div>
+            <div class="font-semibold text-sm">${escapeHtml(ex.name)}</div>
+            <div class="text-xs text-[var(--text-secondary)] mt-0.5">${escapeHtml(ex.muscleGroup)}</div>
+          </div>
+          <span class="w-7 h-7 rounded-full bg-[var(--accent)]/15 text-[var(--accent)] flex items-center justify-center font-bold text-base">+</span>
+        </button>
+      `).join('');
+    }
+
+    function updatePickerSearch(val) {
+      pickerContext.search = val;
+      const listEl = document.getElementById('ex-picker-list');
+      if (!listEl) return;
+      const filtered = state.exercises.filter(ex => {
+        const matchMuscle = pickerContext.muscle === 'הכל' || ex.muscleGroup === pickerContext.muscle;
+        const matchSearch = !pickerContext.search || ex.name.toLowerCase().includes(pickerContext.search.toLowerCase());
+        return matchMuscle && matchSearch;
+      });
+      listEl.innerHTML = renderExercisePickerListItems(filtered);
+    }
+
+    function updatePickerMuscle(mg) {
+      pickerContext.muscle = mg;
+      renderExercisePickerModal();
+    }
+
+    function selectExerciseFromPicker(exerciseId) {
+      if (pickerContext.mode === 'workout') {
+        addExerciseToActiveWorkout(exerciseId);
+      } else if (pickerContext.callback) {
+        pickerContext.callback(exerciseId);
+      }
+    }
+
+    // Create Custom Exercise Form
+    function openCreateExerciseForm() {
+      const musclesOnly = MUSCLE_GROUPS.filter(m => m !== 'הכל');
+      openModal(`
+        <div class="ios-card w-full max-w-[380px] mx-4 p-5 animate-pop-in">
+          <h3 class="text-lg font-extrabold mb-4">יצירת תרגיל חדש</h3>
+          <div class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">שם התרגיל</label>
+              <input id="custom-ex-name" type="text" placeholder="למשל: לחיצת כתפיים במכונה" value="${escapeHtml(pickerContext.search || '')}" class="ios-input w-full px-3.5 py-3 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">קבוצת שריר</label>
+              <select id="custom-ex-muscle" class="ios-input w-full px-3.5 py-3 text-sm">
+                ${musclesOnly.map(m => `<option value="${m}">${m}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 mt-5">
+            <button onclick="renderExercisePickerModal()" class="py-3 rounded-xl bg-[var(--bg-elevated)] font-semibold text-sm">חזור</button>
+            <button onclick="saveCustomExercise()" class="py-3 rounded-xl bg-[var(--accent)] text-white font-bold text-sm">שמור והוסף</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveCustomExercise() {
+      const name = document.getElementById('custom-ex-name')?.value.trim();
+      const muscleGroup = document.getElementById('custom-ex-muscle')?.value || 'חזה';
+      if (!name) {
+        showToast('נא להזין שם תרגיל', 'error');
+        return;
+      }
+      const newEx = { id: uid('ex_custom'), name, muscleGroup };
+      state.exercises.unshift(newEx);
+      saveState();
+      showToast(`התרגיל "${name}" נשמר`, 'success');
+      selectExerciseFromPicker(newEx.id);
+    }
+
+    // =========================================================================
+    // TAB 2: TEMPLATES (Routines Management)
+    // =========================================================================
+    function renderTemplatesView(container) {
+      if (state.templates.length === 0) {
+        container.innerHTML = `
+          <div class="ios-card p-8 text-center">
+            <p class="font-bold text-base mb-1">אין תוכניות אימון</p>
+            <p class="text-xs text-[var(--text-secondary)] mb-4">צור תוכנית אימון מותאמת אישית כדי להתחיל אימונים בלחיצה אחת</p>
+            <button onclick="openTemplateEditor()" class="px-5 py-2.5 rounded-xl bg-[var(--accent)] text-white font-bold text-sm">
+              + צור תוכנית ראשונה
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="space-y-3.5">
+          ${state.templates.map(tpl => {
+            const totalSets = tpl.exercises.reduce((sum, e) => sum + (e.targetSets || 3), 0);
+            return `
+              <div class="ios-card p-4">
+                <div class="flex items-start justify-between gap-2 mb-2">
+                  <div class="min-w-0">
+                    <h3 class="font-extrabold text-base truncate">${escapeHtml(tpl.name)}</h3>
+                    <p class="text-xs text-[var(--text-secondary)] mt-0.5">
+                      ${tpl.exercises.length} תרגילים • ${totalSets} סטים מתוכננים
+                    </p>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button onclick="openTemplateEditor('${tpl.id}')" title="ערוך" class="p-2 rounded-xl bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-95">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                      </svg>
+                    </button>
+                    <button onclick="duplicateTemplate('${tpl.id}')" title="שכפל" class="p-2 rounded-xl bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-95">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                      </svg>
+                    </button>
+                    <button onclick="deleteTemplate('${tpl.id}')" title="מחק" class="p-2 rounded-xl bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-iosRed active:scale-95">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Exercise Preview List -->
+                <div class="space-y-1 my-3 py-2.5 border-y border-[var(--border-subtle)]">
+                  ${tpl.exercises.map(item => {
+                    const ex = getExerciseById(item.exerciseId);
+                    return `
+                      <div class="flex items-center justify-between text-xs">
+                        <span class="truncate ml-2">${escapeHtml(ex ? ex.name : 'תרגיל')}</span>
+                        <span class="text-[var(--text-secondary)] shrink-0 font-medium">${item.targetSets || 3} סטים</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+
+                <button onclick="startWorkoutFromTemplate('${tpl.id}')" class="w-full py-2.5 rounded-xl bg-[var(--accent)] text-white font-bold text-sm active:scale-[0.98] transition">
+                  התחל אימון
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // Template Editor State & Modal
+    let editingTemplate = null;
+
+    function openTemplateEditor(templateId = null) {
+      if (templateId) {
+        const existing = state.templates.find(t => t.id === templateId);
+        editingTemplate = existing ? JSON.parse(JSON.stringify(existing)) : null;
+      } else {
+        editingTemplate = {
+          id: null,
+          name: '',
+          description: '',
+          exercises: [],
+        };
+      }
+      renderTemplateEditorModal();
+    }
+
+    function renderTemplateEditorModal() {
+      if (!editingTemplate) return;
+      openModal(`
+        <div class="ios-card w-full max-w-[430px] h-[85dvh] sm:h-[80dvh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-slide-up">
+          <div class="px-4 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between">
+            <button onclick="closeModal()" class="text-sm text-[var(--text-secondary)] font-medium">ביטול</button>
+            <h3 class="font-extrabold text-base">${editingTemplate.id ? 'עריכת תוכנית' : 'תוכנית חדשה'}</h3>
+            <button onclick="saveTemplateEditor()" class="text-sm text-[var(--accent)] font-bold">שמור</button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto p-4 space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">שם התוכנית</label>
+              <input
+                type="text"
+                value="${escapeHtml(editingTemplate.name)}"
+                oninput="editingTemplate.name = this.value"
+                placeholder="למשל: פלג גוף עליון A"
+                class="ios-input w-full px-3.5 py-3 text-sm font-semibold"
+              />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-[var(--text-secondary)]">תרגילים בתוכנית (${editingTemplate.exercises.length})</span>
+              </div>
+
+              <div class="space-y-2.5">
+                ${editingTemplate.exercises.length === 0 ? `
+                  <div class="p-5 rounded-2xl border border-dashed border-[var(--border-subtle)] text-center text-xs text-[var(--text-secondary)]">
+                    הוסף תרגילים לתוכנית באמצעות הכפתור למטה
+                  </div>
+                ` : editingTemplate.exercises.map((item, idx) => {
+                  const ex = getExerciseById(item.exerciseId);
+                  return `
+                    <div class="bg-[var(--bg-elevated)] rounded-2xl p-3 flex items-center justify-between gap-2">
+                      <div class="min-w-0 flex-1">
+                        <div class="font-bold text-sm truncate">${escapeHtml(ex ? ex.name : 'תרגיל')}</div>
+                        <div class="text-[11px] text-[var(--text-secondary)]">${escapeHtml(ex ? ex.muscleGroup : '')}</div>
+                      </div>
+
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="changeTemplateExSets(${idx}, -1)" class="w-7 h-7 rounded-lg bg-[var(--bg-card)] font-bold text-sm">-</button>
+                        <span class="text-xs font-bold w-12 text-center">${item.targetSets} סטים</span>
+                        <button onclick="changeTemplateExSets(${idx}, 1)" class="w-7 h-7 rounded-lg bg-[var(--bg-card)] font-bold text-sm">+</button>
+                        <button onclick="removeTemplateEx(${idx})" class="p-1.5 text-iosRed mr-1">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <button onclick="addExerciseToTemplateEditor()" class="mt-3 w-full py-3 rounded-xl bg-[var(--accent)]/15 text-[var(--accent)] font-bold text-sm active:scale-[0.98]">
+                + הוסף תרגיל לתוכנית
+              </button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function changeTemplateExSets(idx, delta) {
+      if (!editingTemplate || !editingTemplate.exercises[idx]) return;
+      editingTemplate.exercises[idx].targetSets = Math.max(1, Math.min(12, (editingTemplate.exercises[idx].targetSets || 3) + delta));
+      renderTemplateEditorModal();
+    }
+
+    function removeTemplateEx(idx) {
+      if (!editingTemplate) return;
+      editingTemplate.exercises.splice(idx, 1);
+      renderTemplateEditorModal();
+    }
+
+    function addExerciseToTemplateEditor() {
+      openExercisePicker('template', (exerciseId) => {
+        editingTemplate.exercises.push({ exerciseId, targetSets: 3 });
+        renderTemplateEditorModal();
+      });
+    }
+
+    function saveTemplateEditor() {
+      if (!editingTemplate) return;
+      const name = editingTemplate.name.trim();
+      if (!name) {
+        showToast('נא להזין שם לתוכנית', 'error');
+        return;
+      }
+      if (editingTemplate.exercises.length === 0) {
+        showToast('נא להוסיף לפחות תרגיל אחד', 'error');
+        return;
+      }
+
+      if (editingTemplate.id) {
+        const idx = state.templates.findIndex(t => t.id === editingTemplate.id);
+        if (idx !== -1) state.templates[idx] = { ...editingTemplate, name };
+      } else {
+        state.templates.unshift({ ...editingTemplate, id: uid('tpl'), name });
+      }
+      editingTemplate = null;
+      saveState();
+      closeModal();
+      renderMain();
+      showToast('התוכנית נשמרה בהצלחה', 'success');
+    }
+
+    function duplicateTemplate(tplId) {
+      const orig = state.templates.find(t => t.id === tplId);
+      if (!orig) return;
+      const copy = JSON.parse(JSON.stringify(orig));
+      copy.id = uid('tpl');
+      copy.name = `${orig.name} (עותק)`;
+      state.templates.unshift(copy);
+      saveState();
+      renderMain();
+      showToast('התוכנית שוכפלה', 'success');
+    }
+
+    function deleteTemplate(tplId) {
+      showConfirm({
+        title: 'מחיקת תוכנית',
+        message: 'האם למחוק תוכנית אימון זו?',
+        confirmText: 'מחק',
+        destructive: true,
+        onConfirm: () => {
+          state.templates = state.templates.filter(t => t.id !== tplId);
+          saveState();
+          renderMain();
+          showToast('התוכנית נמחקה');
+        }
+      });
+    }
+
+    // =========================================================================
+    // TAB 3: HISTORY (Completed Workouts Log)
+    // =========================================================================
+    function renderHistoryView(container) {
+      if (state.history.length === 0) {
+        container.innerHTML = `
+          <div class="ios-card p-8 text-center">
+            <div class="text-3xl mb-2">📅</div>
+            <p class="font-bold text-base mb-1">אין עדיין היסטוריית אימונים</p>
+            <p class="text-xs text-[var(--text-secondary)]">לאחר שתסיים את האימון הראשון שלך, הוא יופיע כאן</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="space-y-3">
+          ${state.history.map(item => {
+            const stats = calcWorkoutStats(item);
+            return `
+              <div onclick="openHistoryDetail('${item.id}')" class="ios-card p-4 cursor-pointer active:scale-[0.99] transition">
+                <div class="flex items-start justify-between gap-2 mb-2">
+                  <div>
+                    <h3 class="font-extrabold text-base">${escapeHtml(item.name)}</h3>
+                    <p class="text-xs text-[var(--text-secondary)] mt-0.5">${formatDateHebrew(item.date)}</p>
+                  </div>
+                  <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+                    ${formatDurationHebrew(item.durationSeconds)}
+                  </span>
+                </div>
+
+                <!-- Metrics Row -->
+                <div class="flex items-center gap-4 text-xs text-[var(--text-secondary)] mb-2.5">
+                  <span class="flex items-center gap-1">
+                    <strong class="text-[var(--text-primary)]">${formatNumber(stats.totalVolume)}</strong> ק״ג נפח
+                  </span>
+                  <span class="flex items-center gap-1">
+                    <strong class="text-[var(--text-primary)]">${stats.totalSets}</strong> סטים
+                  </span>
+                  <span class="flex items-center gap-1">
+                    <strong class="text-[var(--text-primary)]">${item.exercises.length}</strong> תרגילים
+                  </span>
+                </div>
+
+                <!-- Top Exercises Summary -->
+                <div class="space-y-1 pt-2 border-t border-[var(--border-subtle)]">
+                  ${item.exercises.slice(0, 3).map(ex => {
+                    const bestSet = ex.sets.reduce((best, s) => ((s.weight || 0) > (best.weight || 0) ? s : best), ex.sets[0] || {});
+                    return `
+                      <div class="flex items-center justify-between text-xs">
+                        <span class="truncate ml-2">${ex.sets.length}× ${escapeHtml(ex.name)}</span>
+                        <span class="text-[var(--text-secondary)] font-mono shrink-0">${bestSet.weight || 0} ק״ג × ${bestSet.reps || 0}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                  ${item.exercises.length > 3 ? `<div class="text-[11px] text-[var(--accent)] font-medium pt-0.5">+ עוד ${item.exercises.length - 3} תרגילים...</div>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function openHistoryDetail(historyId) {
+      const item = state.history.find(h => h.id === historyId);
+      if (!item) return;
+      const stats = calcWorkoutStats(item);
+
+      openModal(`
+        <div class="ios-card w-full max-w-[430px] max-h-[86dvh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-slide-up">
+          <div class="px-4 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between">
+            <div>
+              <h3 class="font-extrabold text-base">${escapeHtml(item.name)}</h3>
+              <p class="text-xs text-[var(--text-secondary)]">${formatFullDateHebrew(item.date)}</p>
+            </div>
+            <button onclick="closeModal()" class="p-1.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto p-4 space-y-4">
+            <!-- Summary KPIs -->
+            <div class="grid grid-cols-3 gap-2">
+              <div class="bg-[var(--bg-elevated)] rounded-2xl p-3 text-center">
+                <div class="text-[11px] text-[var(--text-secondary)]">משך</div>
+                <div class="font-bold text-sm mt-0.5">${formatDurationHebrew(item.durationSeconds)}</div>
+              </div>
+              <div class="bg-[var(--bg-elevated)] rounded-2xl p-3 text-center">
+                <div class="text-[11px] text-[var(--text-secondary)]">נפח כולל</div>
+                <div class="font-bold text-sm mt-0.5">${formatNumber(stats.totalVolume)} ק״ג</div>
+              </div>
+              <div class="bg-[var(--bg-elevated)] rounded-2xl p-3 text-center">
+                <div class="text-[11px] text-[var(--text-secondary)]">סטים</div>
+                <div class="font-bold text-sm mt-0.5 text-iosGreen">${stats.totalSets}</div>
+              </div>
+            </div>
+
+            <!-- Detailed Exercises -->
+            <div class="space-y-3">
+              ${item.exercises.map(ex => `
+                <div class="bg-[var(--bg-elevated)]/60 rounded-2xl p-3.5">
+                  <div class="font-bold text-sm text-[var(--accent)] mb-1">${escapeHtml(ex.name)}</div>
+                  ${ex.note ? `<p class="text-xs text-[var(--text-secondary)] italic mb-2">״${escapeHtml(ex.note)}״</p>` : ''}
+                  <div class="space-y-1.5 mt-2">
+                    ${ex.sets.map((s, idx) => `
+                      <div class="flex items-center justify-between text-xs py-1 border-b border-[var(--border-subtle)] last:border-0">
+                        <span class="text-[var(--text-secondary)] font-medium">סט ${idx + 1}</span>
+                        <span class="font-bold font-mono">${s.weight} ק״ג × ${s.reps} חזרות</span>
+                        <span class="text-[11px] text-[var(--text-secondary)]">1RM: ${calcEpley1RM(s.weight, s.reps)}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Footer Actions -->
+          <div class="p-4 border-t border-[var(--border-subtle)] grid grid-cols-2 gap-2.5">
+            <button onclick="deleteHistoryItem('${item.id}')" class="py-3 rounded-xl bg-iosRed/15 text-iosRed font-bold text-sm active:scale-95">
+              מחק אימון
+            </button>
+            <button onclick="startWorkoutFromHistory('${item.id}')" class="py-3 rounded-xl bg-[var(--accent)] text-white font-bold text-sm active:scale-95">
+              בצע אימון שוב
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function deleteHistoryItem(historyId) {
+      showConfirm({
+        title: 'מחיקת אימון מההיסטוריה',
+        message: 'האם למחוק אימון זה לצמיתות? פעולה זו תשפיע גם על הסטטיסטיקות.',
+        confirmText: 'מחק',
+        destructive: true,
+        onConfirm: () => {
+          state.history = state.history.filter(h => h.id !== historyId);
+          saveState();
+          closeModal();
+          renderMain();
+          showToast('האימון נמחק מההיסטוריה');
+        }
+      });
+    }
+
+    // =========================================================================
+    // TAB 4: PROGRESS & STATS (KPIs, Interactive Chart.js, PRs)
+    // =========================================================================
+    function getWorkoutsThisWeek() {
+      const now = new Date();
+      const startOfWeek = new Date(now);
+      // In Israel, week starts on Sunday (day 0)
+      startOfWeek.setDate(now.getDate() - now.getDay());
+      startOfWeek.setHours(0, 0, 0, 0);
+      return state.history.filter(h => new Date(h.date) >= startOfWeek);
+    }
+
+    function renderProgressView(container) {
+      const totalWorkouts = state.history.length;
+      const weekWorkouts = getWorkoutsThisWeek();
+      const weeklyVolume = weekWorkouts.reduce((sum, w) => sum + calcWorkoutStats(w).totalVolume, 0);
+
+      const prMap = computeAllPRs(state.history);
+      const performedExercises = Object.values(prMap).sort((a, b) => b.maxWeight - a.maxWeight);
+
+      if (!state.progressSelectedExerciseId && performedExercises.length > 0) {
+        state.progressSelectedExerciseId = performedExercises[0].exerciseId;
+      } else if (
+        state.progressSelectedExerciseId &&
+        !prMap[state.progressSelectedExerciseId] &&
+        performedExercises.length > 0
+      ) {
+        state.progressSelectedExerciseId = performedExercises[0].exerciseId;
+      }
+
+      container.innerHTML = `
+        <!-- Top KPI Cards -->
+        <div class="grid grid-cols-3 gap-2.5 mb-5">
+          <div class="ios-card p-3.5 text-center">
+            <div class="text-2xl font-extrabold text-[var(--accent)]">${totalWorkouts}</div>
+            <div class="text-[11px] text-[var(--text-secondary)] mt-0.5 font-medium">סה״כ אימונים</div>
+          </div>
+          <div class="ios-card p-3.5 text-center">
+            <div class="text-2xl font-extrabold text-iosGreen">${weekWorkouts.length}</div>
+            <div class="text-[11px] text-[var(--text-secondary)] mt-0.5 font-medium">אימונים השבוע</div>
+          </div>
+          <div class="ios-card p-3.5 text-center">
+            <div class="text-lg font-extrabold text-iosOrange leading-8">${weeklyVolume >= 1000 ? (weeklyVolume / 1000).toFixed(1) + 'k' : weeklyVolume}</div>
+            <div class="text-[11px] text-[var(--text-secondary)] mt-0.5 font-medium">נפח שבועי (ק״ג)</div>
+          </div>
+        </div>
+
+        <!-- Interactive Progress Chart Card -->
+        <div class="ios-card p-4 mb-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-extrabold text-base">גרף התקדמות</h3>
+          </div>
+
+          ${performedExercises.length === 0 ? `
+            <p class="text-xs text-[var(--text-secondary)] text-center py-8">
+              סיים אימונים כדי לראות כאן גרפי התקדמות מפורטים
+            </p>
+          ` : `
+            <!-- Exercise Selector -->
+            <select
+              onchange="changeProgressExercise(this.value)"
+              class="ios-input w-full px-3 py-2.5 text-sm font-semibold mb-3"
+            >
+              ${performedExercises.map(ex => `
+                <option value="${ex.exerciseId}" ${ex.exerciseId === state.progressSelectedExerciseId ? 'selected' : ''}>
+                  ${escapeHtml(ex.name)}
+                </option>
+              `).join('')}
+            </select>
+
+            <!-- iOS Segmented Control for Metric -->
+            <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[var(--bg-elevated)] mb-4">
+              <button onclick="changeProgressMetric('maxWeight')" class="py-1.5 rounded-lg text-xs font-bold transition ${state.progressMetric === 'maxWeight' ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm' : 'text-[var(--text-secondary)]'}">
+                משקל שיא
+              </button>
+              <button onclick="changeProgressMetric('volume')" class="py-1.5 rounded-lg text-xs font-bold transition ${state.progressMetric === 'volume' ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm' : 'text-[var(--text-secondary)]'}">
+                נפח כולל
+              </button>
+              <button onclick="changeProgressMetric('e1rm')" class="py-1.5 rounded-lg text-xs font-bold transition ${state.progressMetric === 'e1rm' ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm' : 'text-[var(--text-secondary)]'}">
+                1RM משוער
+              </button>
+            </div>
+
+            <!-- Chart Canvas Container -->
+            <div class="relative h-52 w-full">
+              <canvas id="progress-chart-canvas"></canvas>
+            </div>
+          `}
+        </div>
+
+        <!-- Personal Records (PR) Section -->
+        <div class="mb-2 px-1 flex items-center justify-between">
+          <h3 class="font-extrabold text-base">שיאים אישיים (PR)</h3>
+          <span class="text-[11px] text-[var(--text-secondary)]">לפי נוסחת Epley</span>
+        </div>
+
+        ${performedExercises.length === 0 ? `
+          <div class="ios-card p-6 text-center text-xs text-[var(--text-secondary)]">
+            אין עדיין שיאים אישיים רשומים.
+          </div>
+        ` : `
+          <div class="ios-card divide-y divide-[var(--border-subtle)] overflow-hidden">
+            ${performedExercises.map(pr => `
+              <div class="p-3.5 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="font-bold text-sm truncate">${escapeHtml(pr.name)}</div>
+                  <div class="text-[11px] text-[var(--text-secondary)] mt-0.5">${formatDateHebrew(pr.maxWeightDate)}</div>
+                </div>
+                <div class="flex items-center gap-3 shrink-0 text-left">
+                  <div>
+                    <div class="text-sm font-extrabold text-[var(--accent)]">${pr.maxWeight} ק״ג</div>
+                    <div class="text-[10px] text-[var(--text-secondary)]">שיא (${pr.maxWeightReps} חז׳)</div>
+                  </div>
+                  <div class="pr-3 border-r border-[var(--border-subtle)]">
+                    <div class="text-sm font-extrabold text-iosOrange">${pr.best1RM}</div>
+                    <div class="text-[10px] text-[var(--text-secondary)]">1RM משוער</div>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      `;
+
+      if (performedExercises.length > 0) {
+        renderProgressChart();
+      }
+    }
+
+    function changeProgressExercise(exId) {
+      state.progressSelectedExerciseId = exId;
+      renderProgressChart();
+    }
+
+    function changeProgressMetric(metric) {
+      state.progressMetric = metric;
+      renderMain();
+    }
+
+    function renderProgressChart() {
+      const canvas = document.getElementById('progress-chart-canvas');
+      if (!canvas) return;
+
+      if (progressChartInstance) {
+        progressChartInstance.destroy();
+        progressChartInstance = null;
+      }
+
+      const exId = state.progressSelectedExerciseId;
+      // Gather chronological data points for the selected exercise
+      const points = [];
+      [...state.history].reverse().forEach(w => {
+        const ex = (w.exercises || []).find(e => e.exerciseId === exId);
+        if (!ex || !ex.sets || ex.sets.length === 0) return;
+
+        let maxW = 0;
+        let vol = 0;
+        let max1rm = 0;
+        ex.sets.forEach(s => {
+          const weight = parseFloat(s.weight) || 0;
+          const reps = parseInt(s.reps, 10) || 0;
+          if (weight > maxW) maxW = weight;
+          vol += weight * reps;
+          const e1rm = calcEpley1RM(weight, reps);
+          if (e1rm > max1rm) max1rm = e1rm;
+        });
+
+        const value = state.progressMetric === 'maxWeight' ? maxW : state.progressMetric === 'volume' ? Math.round(vol) : max1rm;
+        points.push({
+          label: new Date(w.date).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' }),
+          value,
+        });
+      });
+
+      const isDark = state.settings.theme === 'dark';
+      const accentColor = isDark ? '#0A84FF' : '#007AFF';
+      const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+      const tickColor = isDark ? '#8E8E93' : '#6E6E73';
+
+      const ctx = canvas.getContext('2d');
+      const gradient = ctx.createLinearGradient(0, 0, 0, 200);
+      gradient.addColorStop(0, 'rgba(10, 132, 255, 0.35)');
+      gradient.addColorStop(1, 'rgba(10, 132, 255, 0.0)');
+
+      progressChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: points.map(p => p.label),
+          datasets: [{
+            label: state.progressMetric === 'maxWeight' ? 'משקל שיא (ק״ג)' : state.progressMetric === 'volume' ? 'נפח (ק״ג)' : '1RM משוער (ק״ג)',
+            data: points.map(p => p.value),
+            borderColor: accentColor,
+            backgroundColor: gradient,
+            borderWidth: 3,
+            fill: true,
+            tension: 0.35,
+            pointRadius: 5,
+            pointBackgroundColor: accentColor,
+            pointBorderColor: isDark ? '#1C1C1E' : '#FFFFFF',
+            pointBorderWidth: 2,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              rtl: true,
+              backgroundColor: isDark ? '#2C2C2E' : '#1C1C1E',
+              titleFont: { family: 'Heebo', size: 12 },
+              bodyFont: { family: 'Heebo', size: 13, weight: 'bold' },
+              padding: 10,
+              cornerRadius: 12,
+              displayColors: false,
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: tickColor, font: { family: 'Heebo', size: 11 } }
+            },
+            y: {
+              beginAtZero: false,
+              grid: { color: gridColor },
+              ticks: { color: tickColor, font: { family: 'Heebo', size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // Settings Modal (Theme, Rest Timer Defaults, JSON Export/Import)
+    // =========================================================================
+    function openSettingsModal() {
+      const s = state.settings;
+      openModal(`
+        <div class="ios-card w-full max-w-[430px] max-h-[86dvh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-slide-up">
+          <div class="px-4 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between">
+            <h3 class="font-extrabold text-lg">הגדרות וגיבוי</h3>
+            <button onclick="closeModal()" class="p-1.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto p-4 space-y-4">
+            <!-- Appearance & Timer Settings -->
+            <div class="bg-[var(--bg-elevated)]/50 rounded-2xl divide-y divide-[var(--border-subtle)] overflow-hidden">
+              <div class="p-3.5 flex items-center justify-between">
+                <div>
+                  <div class="font-semibold text-sm">מצב כהה (Dark Mode)</div>
+                  <div class="text-xs text-[var(--text-secondary)]">מראה כהה וחסכוני בסוללה לאייפון</div>
+                </div>
+                <div onclick="toggleTheme(); openSettingsModal();" class="ios-switch ${s.theme === 'dark' ? 'active' : ''}"></div>
+              </div>
+
+              <div class="p-3.5 flex items-center justify-between">
+                <div>
+                  <div class="font-semibold text-sm">טיימר מנוחה אוטומטי</div>
+                  <div class="text-xs text-[var(--text-secondary)]">הפעל טיימר מיד לאחר סימון סט</div>
+                </div>
+                <div onclick="toggleSettingBool('autoRestTimer')" class="ios-switch ${s.autoRestTimer ? 'active' : ''}"></div>
+              </div>
+
+              <div class="p-3.5 flex items-center justify-between">
+                <div>
+                  <div class="font-semibold text-sm">צליל בסיום מנוחה</div>
+                  <div class="text-xs text-[var(--text-secondary)]">התראה קולית עדינה</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button onclick="playRestChime()" class="text-xs text-[var(--accent)] font-semibold px-2 py-1">בדוק</button>
+                  <div onclick="toggleSettingBool('soundEnabled')" class="ios-switch ${s.soundEnabled ? 'active' : ''}"></div>
+                </div>
+              </div>
+
+              <div class="p-3.5">
+                <div class="font-semibold text-sm mb-2">ברירת מחדל לטיימר מנוחה</div>
+                <div class="grid grid-cols-4 gap-1.5">
+                  ${[60, 90, 120, 180].map(sec => `
+                    <button onclick="setDefaultRest(${sec})" class="py-2 rounded-xl text-xs font-bold transition ${
+                      s.defaultRestSeconds === sec ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-card)] text-[var(--text-secondary)]'
+                    }">${sec} שנ׳</button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Backup & Restore -->
+            <div class="bg-[var(--bg-elevated)]/50 rounded-2xl p-4 space-y-2.5">
+              <div class="font-bold text-sm mb-1">גיבוי ושחזור נתונים</div>
+              <p class="text-xs text-[var(--text-secondary)] leading-relaxed">
+                כל הנתונים שלך נשמרים מקומית במכשיר. מומלץ לייצא קובץ גיבוי מדי פעם.
+              </p>
+              <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button onclick="exportBackupJSON()" class="py-2.5 rounded-xl bg-[var(--accent)] text-white font-bold text-xs active:scale-95">
+                  ייצוא גיבוי (JSON)
+                </button>
+                <button onclick="triggerImportBackup()" class="py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] font-bold text-xs active:scale-95">
+                  ייבוא גיבוי
+                </button>
+              </div>
+            </div>
+
+            <!-- iPhone Home Screen Tip -->
+            <div class="bg-[var(--accent)]/10 border border-[var(--accent)]/25 rounded-2xl p-3.5 text-xs leading-relaxed">
+              <div class="font-bold text-[var(--accent)] mb-1">טיפ למשתמשי אייפון 📱</div>
+              לשימוש כאפליקציה מלאה במסך מלא: לחץ על כפתור השיתוף (Share) בספארי ובחר <strong>״הוסף למסך הבית״ (Add to Home Screen)</strong>.
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function toggleSettingBool(key) {
+      state.settings[key] = !state.settings[key];
+      saveState();
+      openSettingsModal();
+    }
+
+    function setDefaultRest(sec) {
+      state.settings.defaultRestSeconds = sec;
+      saveState();
+      openSettingsModal();
+    }
+
+    // Export JSON Backup
+    function exportBackupJSON() {
+      try {
+        const dataStr = JSON.stringify({
+          app: 'GymFlow_iOS',
+          exportedAt: new Date().toISOString(),
+          settings: state.settings,
+          exercises: state.exercises,
+          templates: state.templates,
+          history: state.history,
+        }, null, 2);
+
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateTag = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `gymflow-backup-${dateTag}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('קובץ הגיבוי הורד בהצלחה', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('שגיאה בייצוא הגיבוי', 'error');
+      }
+    }
+
+    function triggerImportBackup() {
+      const input = document.getElementById('import-file-input');
+      if (input) {
+        input.value = '';
+        input.click();
+      }
+    }
+
+    document.getElementById('import-file-input').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed.history) || !Array.isArray(parsed.templates)) {
+            throw new Error('Invalid format');
+          }
+          showConfirm({
+            title: 'שחזור מגיבוי',
+            message: `נמצאו ${parsed.history.length} אימונים ו-${parsed.templates.length} תוכניות. להחליף את הנתונים הקיימים?`,
+            confirmText: 'שחזר נתונים',
+            onConfirm: () => {
+              if (parsed.settings) state.settings = { ...state.settings, ...parsed.settings };
+              if (Array.isArray(parsed.exercises) && parsed.exercises.length) state.exercises = parsed.exercises;
+              state.templates = parsed.templates;
+              state.history = parsed.history;
+              applyTheme();
+              saveState();
+              closeModal();
+              renderApp();
+              showToast('הנתונים שוחזרו בהצלחה!', 'success');
+            }
+          });
+        } catch (err) {
+          showToast('קובץ גיבוי לא תקין', 'error');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // =========================================================================
+    // Initialize App on Load
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderApp();
+    });
+  </script>
+</body>
+</html>
